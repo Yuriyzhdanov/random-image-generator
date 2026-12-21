@@ -28,7 +28,7 @@ onUnmounted(() => window.removeEventListener('keydown', escape))
       <aside class="modal-info">
         <div class="eyebrow">PHOTO DETAILS <span>✳</span></div>
         <h2>{{ photo.description || photo.alt_description || 'A moment worth keeping' }}</h2>
-        <p class="modal-description">{{ photo.alt_description || 'A photograph discovered in the Фрейм library.' }}</p>
+        <p class="modal-description">{{ photo.alt_description || 'A photograph discovered in frame.' }}</p>
         <div class="author-card"><span class="author-avatar">{{ photo.user.name.slice(0, 1).toUpperCase() }}</span><div><span class="tiny-label">PHOTOGRAPHER</span><a :href="photographerUrl" target="_blank" rel="noreferrer">{{ photo.user.name }} <span>↗</span></a></div></div>
         <div class="photo-details-row"><div><span class="tiny-label">DIMENSIONS</span><strong>{{ photo.width }} × {{ photo.height }}</strong></div><div><span class="tiny-label">FORMAT</span><strong>{{ photo.width > photo.height ? 'Landscape' : photo.width < photo.height ? 'Portrait' : 'Square' }}</strong></div></div>
         <div class="modal-license"><span class="tiny-label">LICENSE</span><a v-if="photo.license?.url" :href="photo.license.url" target="_blank" rel="noreferrer">{{ photo.license.label }} ↗</a><strong v-else>{{ photo.license?.label || (photo.source === 'unsplash' || photo.source === 'pixabay' ? 'See source terms' : 'Usage terms unknown') }}</strong><p v-if="photo.rightsWarning">{{ photo.rightsWarning }}</p></div>

@@ -2,7 +2,7 @@ import axios from 'axios'
 
 const http = axios.create({
   timeout: 18000,
-  headers: { 'User-Agent': 'FrameStudio/2.1 (photo search; Wikimedia Commons and Openverse API client)' },
+  headers: { 'User-Agent': 'frame/2.1 (photo search; Wikimedia Commons and Openverse API client)' },
 })
 const cache = new Map()
 const CACHE_TTL = 5 * 60 * 1000

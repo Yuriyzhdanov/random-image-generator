@@ -256,7 +256,7 @@ if (process.env.NODE_ENV === 'production') {
   app.get('*', (_req, res) => res.sendFile(path.join(root, 'dist', 'index.html')))
 }
 
-app.listen(port, host, () => console.log(`Фрейм API listening on http://${host}:${port}`))
+app.listen(port, host, () => console.log(`frame API listening on http://${host}:${port}`))
 
 async function getPixabay(params) {
   const key = JSON.stringify(params)

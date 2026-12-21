@@ -22,7 +22,7 @@ const navItems = [
 <template>
   <div class="app-shell">
     <header class="topbar">
-      <RouterLink to="/" class="brand"><span class="brand-mark">ф.</span><span>Фрейм<span class="brand-period">.</span></span></RouterLink>
+      <RouterLink to="/" class="brand"><span class="brand-mark">f.</span><span>frame<span class="brand-period">.</span></span></RouterLink>
       <nav class="nav-list" aria-label="Main navigation">
         <RouterLink v-for="item in navItems" :key="item.to" :to="item.to" class="nav-link">
           <span class="nav-icon">{{ item.icon }}</span><span>{{ item.label }}</span>

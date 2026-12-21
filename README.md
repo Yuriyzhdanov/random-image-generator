@@ -1,4 +1,4 @@
-# Фрейм
+# frame
 
 A photo discovery and inspiration workspace built with Vue 3, TypeScript, Vite, Pinia, and Vue Router. Favorites, collections, and recent searches persist in the browser.
 
