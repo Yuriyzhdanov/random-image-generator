@@ -1,52 +1,19 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>random-gen-pics</title>
-    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.0/jquery.min.js"></script>
-    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/slick-carousel/slick/slick.css" />
-    <link rel="stylesheet" href="./frame.css">
-    <link rel="stylesheet" href="./style.css">
-
-
+    <meta name="theme-color" content="#f7f6f2" />
+    <meta name="description" content="A quiet space to discover, save, and organize visual inspiration." />
+    <title>Frame — a space for visual inspiration</title>
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link rel="preconnect" href="https://api.unsplash.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div class="container">
-      <div class="main">
-        <div class="head">
-          <div class="wrap-head">
-            <h4>some information</h4>
-          </div>
-        </div>
-        <div class="pictures">
-          <div class="wrap-picture" id="wrap-picture">
-
-          </div>
-        </div>
-        <div class="btn-generate">
-          <div class="wrap-btn-generate">
-            <button class="generate-btn">Generate</button>
-          </div>
-        </div>
-        <div class="coursel">
-
-            <div class="slick-carousel row">
-
-            </div>
-
-        </div>
-        <div class="footer">
-          <div>logo</div>
-          <div>text</div>
-        </div>
-      </div>
-    </div>
-    	
-    <script src="https://cdn.jsdelivr.net/npm/slick-carousel/slick/slick.min.js"></script>
-    
-    <script src="./script.js"></script>
-    
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
