@@ -1,7 +1,7 @@
 import dotenv from 'dotenv'
 import express from 'express'
 import axios from 'axios'
-import { searchEasternEurope } from './adapters/easternEurope.js'
+import { searchArchiveProvider, ARCHIVE_SOURCES } from './adapters/photoProviders.js'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,22 +26,21 @@ const pixabayHttp = axios.create({ baseURL: 'https://pixabay.com/api/', timeout:
 
 app.use(express.json({ limit: '32kb' }))
 
-app.get('/api/eastern-europe/search', async (req, res) => {
-  try {
-    const sources = String(req.query.sources || 'europeana,wikimedia,openverse').split(',').slice(0, 3)
-    const result = await searchEasternEurope({
-      country: String(req.query.country || ''), query: String(req.query.query || '').trim().slice(0, 100),
-      page: clamp(req.query.page, 1, 100, 1), perPage: clamp(req.query.per_page, 6, 36, 18),
-      sources, era: String(req.query.era || ''), category: String(req.query.category || '').slice(0, 40),
-      orientation: String(req.query.orientation || ''), color: String(req.query.color || ''),
-    })
-    res.json(result)
-  } catch (error) { res.status(error.status || 502).json({ message: error.message || 'Could not search the archive.' }) }
-})
+app.get('/api/sources', (_req, res) => res.json({
+  all: { enabled: true },
+  unsplash: { enabled: Boolean(process.env.UNSPLASH_ACCESS_KEY), note: 'Add UNSPLASH_ACCESS_KEY on the server.' },
+  pixabay: { enabled: Boolean(process.env.PIXABAY_API_KEY), note: 'Add PIXABAY_API_KEY on the server.' },
+  openverse: { enabled: true },
+  wikimedia: { enabled: true },
+}))
 
 app.get('/api/photos', async (req, res) => {
   if (!requireProvider(req, res)) return
   try {
+    if (provider(req) === 'all' || ARCHIVE_SOURCES.includes(provider(req))) {
+      const result = await searchSources('', clamp(req.query.page, 1, 100), provider(req), String(req.query.orientation || ''))
+      return res.json(result)
+    }
     if (provider(req) === 'pixabay') {
       const data = await getPixabay({
         page: clamp(req.query.page, 1, 7),
@@ -61,7 +60,7 @@ app.get('/api/photos', async (req, res) => {
     })
     copyRateHeaders(response, res)
     res.json(response.data.map(normalizeUnsplashPhoto))
-  } catch (error) { sendApiError(error, res) }
+  } catch (error) { sendPhotoProviderError(error, provider(req), res) }
 })
 
 app.get('/api/search/photos', async (req, res) => {
@@ -69,6 +68,10 @@ app.get('/api/search/photos', async (req, res) => {
   const query = String(req.query.query || '').trim().slice(0, 100)
   if (!query) return res.status(400).json({ message: 'Enter a search term.' })
   try {
+    if (provider(req) === 'all' || ARCHIVE_SOURCES.includes(provider(req))) {
+      const result = await searchSources(query, clamp(req.query.page, 1, 100), provider(req), String(req.query.orientation || ''))
+      return res.json(result)
+    }
     if (provider(req) === 'pixabay') {
       const params = {
         q: query,
@@ -97,12 +100,20 @@ app.get('/api/search/photos', async (req, res) => {
     })
     copyRateHeaders(response, res)
     res.json({ ...response.data, results: response.data.results.map(normalizeUnsplashPhoto) })
-  } catch (error) { sendApiError(error, res) }
+  } catch (error) { sendPhotoProviderError(error, provider(req), res) }
 })
 
 app.get('/api/photos/random', async (req, res) => {
   if (!requireProvider(req, res)) return
   try {
+    if (provider(req) === 'all' || ARCHIVE_SOURCES.includes(provider(req))) {
+      const result = await searchSources(String(req.query.query || '').trim().slice(0, 100), 1, provider(req), '')
+      for (let index = result.results.length - 1; index > 0; index--) {
+        const randomIndex = Math.floor(Math.random() * (index + 1))
+        ;[result.results[index], result.results[randomIndex]] = [result.results[randomIndex], result.results[index]]
+      }
+      return res.json(result.results.slice(0, clamp(req.query.count, 1, 8, 1)))
+    }
     if (provider(req) === 'pixabay') {
       const params = {
         q: String(req.query.query || '').trim().slice(0, 100) || undefined,
@@ -131,7 +142,7 @@ app.get('/api/photos/random', async (req, res) => {
     })
     copyRateHeaders(response, res)
     res.json((Array.isArray(response.data) ? response.data : [response.data]).map(normalizeUnsplashPhoto))
-  } catch (error) { sendApiError(error, res) }
+  } catch (error) { sendPhotoProviderError(error, provider(req), res) }
 })
 
 app.get('/api/pixabay/image/:id', async (req, res) => {
@@ -175,6 +186,70 @@ app.post('/api/track-download', async (req, res) => {
     res.json({ ok: response.status >= 200 && response.status < 300 })
   } catch (error) { sendApiError(error, res) }
 })
+
+async function searchSources(query, page, requestedSource, orientation) {
+  const configured = {
+    unsplash: Boolean(process.env.UNSPLASH_ACCESS_KEY),
+    pixabay: Boolean(process.env.PIXABAY_API_KEY),
+    openverse: true,
+    wikimedia: true,
+  }
+  const sources = requestedSource === 'all'
+    ? ['openverse', 'wikimedia', 'unsplash', 'pixabay'].filter(source => configured[source])
+    : [requestedSource]
+  const perSource = requestedSource === 'all' ? 12 : 24
+  const settled = await Promise.allSettled(sources.map(async source => {
+    if (ARCHIVE_SOURCES.includes(source)) return { source, ...(await searchArchiveProvider(source, query, page, perSource, orientation)) }
+    if (source === 'unsplash') {
+      const { data } = await unsplash.get('/search/photos', { params: {
+        query: query.trim() || 'photography', page, per_page: perSource,
+        orientation: ['landscape', 'portrait', 'squarish'].includes(orientation) ? orientation : undefined,
+        content_filter: 'high',
+      } })
+      return { source, results: data.results.map(normalizeUnsplashPhoto), total: data.total, total_pages: data.total_pages }
+    }
+    const params = { q: query.trim() || 'photography', page: Math.min(page, 7), per_page: perSource, image_type: 'photo', orientation: normalizePixabayOrientation(orientation), safesearch: true, order: 'popular', lang: 'en' }
+    const data = await getPixabay(params)
+    return { source, results: data.hits.map(normalizePixabayPhoto), total: data.total, total_pages: Math.min(7, Math.ceil(data.totalHits / perSource)) }
+  }))
+  const sourceStatus = settled.map((item, index) => item.status === 'fulfilled'
+    ? { source: sources[index], status: 'ok', count: item.value.results.length }
+    : { source: sources[index], status: 'error', message: publicApiMessage(item.reason) })
+  const successful = settled.filter(item => item.status === 'fulfilled').map(item => item.value)
+  if (!successful.length) throw Object.assign(new Error('Every selected photo source is unavailable right now.'), { status: 502 })
+  const results = deduplicate(interleave(successful.map(item => item.results)))
+  return {
+    results, total: successful.reduce((sum, item) => sum + (Number(item.total) || 0), 0),
+    total_pages: Math.max(page, ...successful.map(item => Number(item.total_pages) || page)), sourceStatus,
+  }
+}
+
+function interleave(groups) {
+  const combined = []
+  const max = Math.max(0, ...groups.map(group => group.length))
+  for (let index = 0; index < max; index++) for (const group of groups) if (group[index]) combined.push(group[index])
+  return combined
+}
+
+function deduplicate(photos) {
+  const seen = new Set()
+  return photos.filter(photo => {
+    const keys = [photo.links?.html, photo.urls?.raw, photo.urls?.regular].filter(Boolean).map(canonicalUrl)
+    if (keys.some(key => seen.has(key))) return false
+    keys.forEach(key => seen.add(key))
+    return true
+  })
+}
+
+function canonicalUrl(value) {
+  try { const url = new URL(value); url.hash = ''; url.search = ''; return `${url.hostname.toLowerCase()}${decodeURIComponent(url.pathname).replace(/\/$/, '')}` }
+  catch { return String(value).trim().toLowerCase() }
+}
+
+function publicApiMessage(error) {
+  const message = error.response?.data?.message || error.response?.data?.error?.info || error.message
+  return String(message || 'Source temporarily unavailable.').slice(0, 180)
+}
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(root, 'dist')))
@@ -250,16 +325,17 @@ function normalizePixabayColor(color) {
 }
 
 function normalizeUnsplashPhoto(photo) { return { ...photo, source: 'unsplash' } }
-function provider(req) { return req.query.source === 'pixabay' ? 'pixabay' : 'unsplash' }
+function provider(req) { return ['all', 'unsplash', 'pixabay', ...ARCHIVE_SOURCES].includes(req.query.source) ? req.query.source : 'unsplash' }
 
 function requireProvider(req, res) {
   const source = provider(req)
-  if (source === 'pixabay' && !process.env.PIXABAY_API_KEY) {
-    res.status(503).json({ message: 'Add PIXABAY_API_KEY to .env.local to enable Pixabay.' })
-    return false
-  }
-  if (source === 'unsplash' && !process.env.UNSPLASH_ACCESS_KEY) {
-    res.status(503).json({ message: 'Add UNSPLASH_ACCESS_KEY to .env.local to enable Unsplash.' })
+  const availability = source === 'all'
+    ? { enabled: true }
+    : source === 'unsplash' ? { enabled: Boolean(process.env.UNSPLASH_ACCESS_KEY), note: 'Add UNSPLASH_ACCESS_KEY to .env.local to enable Unsplash.' }
+      : source === 'pixabay' ? { enabled: Boolean(process.env.PIXABAY_API_KEY), note: 'Add PIXABAY_API_KEY to .env.local to enable Pixabay.' }
+        : { enabled: ARCHIVE_SOURCES.includes(source) }
+  if (!availability?.enabled) {
+    res.status(503).json({ message: availability?.note || `Add ${source.toUpperCase()} credentials to the server environment to enable ${source}.` })
     return false
   }
   return true
@@ -281,5 +357,13 @@ function sendApiError(error, res) {
   const providerName = error.config?.baseURL?.includes('pixabay.com') ? 'Pixabay' : 'Unsplash'
   const bodyMessage = typeof error.response?.data === 'string' ? error.response.data : error.response?.data?.message
   const message = error.response?.data?.errors?.join(' ') || bodyMessage || `Could not reach ${providerName}. Please try again.`
+  res.status(status).json({ message })
+}
+
+function sendPhotoProviderError(error, source, res) {
+  if (source === 'unsplash' || source === 'pixabay') return sendApiError(error, res)
+  const status = error.response?.status || error.status || 502
+  const apiMessage = error.response?.data?.message || error.response?.data?.error_description || error.response?.data?.error
+  const message = typeof apiMessage === 'string' ? apiMessage : error.message || `Could not reach ${source}. Please try again.`
   res.status(status).json({ message })
 }

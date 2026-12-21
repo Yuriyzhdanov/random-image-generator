@@ -18,13 +18,14 @@ export const usePhotosStore = defineStore('photos', () => {
   const searchHistory = ref<string[]>(readSaved('frame-search-history', []))
   const loading = ref(false)
   const error = ref('')
+  const sourceWarnings = ref<string[]>([])
   const page = ref(1)
   const totalPages = ref(1)
   const query = ref('')
   const orientation = ref('')
   const color = ref('')
   const activeMode = ref<'discover' | 'search' | 'random'>('discover')
-  const provider = ref<PhotoProvider>(readSaved<PhotoProvider>('frame-provider', 'unsplash'))
+  const provider = ref<PhotoProvider>(readSaved<PhotoProvider>('frame-provider', 'all'))
   let activeController: AbortController | null = null
 
   watch(favorites, value => localStorage.setItem('frame-favorites', JSON.stringify(value)), { deep: true })
@@ -49,8 +50,8 @@ export const usePhotosStore = defineStore('photos', () => {
     page.value = nextPage
     await run(async signal => {
       const result = await photosApi.latest(nextPage, provider.value, signal)
-      photos.value = nextPage === 1 ? result : [...photos.value, ...result]
-      totalPages.value = 1000
+      if (Array.isArray(result)) { photos.value = result; totalPages.value = 1000; sourceWarnings.value = [] }
+      else { photos.value = result.results; totalPages.value = Math.max(1, result.total_pages); sourceWarnings.value = result.sourceStatus?.filter(status => status.status === 'error').map(status => `${status.source}: ${status.message}`) || [] }
     })
   }
 
@@ -61,8 +62,9 @@ export const usePhotosStore = defineStore('photos', () => {
     page.value = nextPage
     await run(async signal => {
       const result = await photosApi.search(query.value, nextPage, orientation.value, color.value, provider.value, signal)
-      photos.value = nextPage === 1 ? result.results : [...photos.value, ...result.results]
+      photos.value = result.results
       totalPages.value = Math.min(result.total_pages, 1000)
+      sourceWarnings.value = result.sourceStatus?.filter(status => status.status === 'error').map(status => `${status.source}: ${status.message}`) || []
       if (nextPage === 1) searchHistory.value = [query.value, ...searchHistory.value.filter(item => item !== query.value)].slice(0, 8)
     })
   }
@@ -111,5 +113,5 @@ export const usePhotosStore = defineStore('photos', () => {
   function deleteCollection(collectionId: string) { collections.value = collections.value.filter(item => item.id !== collectionId) }
   function clearHistory() { searchHistory.value = [] }
 
-  return { photos, favorites, savedPhotos, collections, searchHistory, loading, error, page, totalPages, query, orientation, color, provider, activeMode, loadDiscover, search, generate, toggleFavorite, isFavorite, createCollection, addToCollection, removeFromCollection, deleteCollection, clearHistory }
+  return { photos, favorites, savedPhotos, collections, searchHistory, loading, error, sourceWarnings, page, totalPages, query, orientation, color, provider, activeMode, loadDiscover, search, generate, toggleFavorite, isFavorite, createCollection, addToCollection, removeFromCollection, deleteCollection, clearHistory }
 })

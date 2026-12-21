@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { ArchiveCountryCode, ArchiveSearchResponse, Photo, PhotoProvider, SearchResponse } from '../types'
+import type { Photo, PhotoProvider, SearchResponse, SourceAvailability } from '../types'
 
 const http = axios.create({ baseURL: '/api', timeout: 20000 })
 
@@ -10,8 +10,12 @@ http.interceptors.response.use((response) => response, (error) => {
 })
 
 export const photosApi = {
+  async sources() {
+    const { data } = await http.get<SourceAvailability>('/sources')
+    return data
+  },
   async latest(page = 1, source: PhotoProvider = 'unsplash', signal?: AbortSignal) {
-    const { data } = await http.get<Photo[]>('/photos', { params: { page, per_page: 18, source }, signal })
+    const { data } = await http.get<Photo[] | SearchResponse>('/photos', { params: { page, per_page: 18, source }, signal })
     return data
   },
   async search(query: string, page = 1, orientation = '', color = '', source: PhotoProvider = 'unsplash', signal?: AbortSignal) {
@@ -24,21 +28,5 @@ export const photosApi = {
   },
   async trackDownload(downloadLocation: string) {
     await http.post('/track-download', { downloadLocation })
-  },
-  async easternEurope(params: {
-    country: ArchiveCountryCode
-    query?: string
-    era?: string
-    category?: string
-    color?: string
-    orientation?: string
-    page?: number
-    sources?: string[]
-  }, signal?: AbortSignal) {
-    const { data } = await http.get<ArchiveSearchResponse>('/eastern-europe/search', {
-      params: { ...params, sources: params.sources?.join(',') },
-      signal,
-    })
-    return data
   },
 }

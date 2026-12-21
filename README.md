@@ -5,10 +5,10 @@ A photo discovery and inspiration workspace built with Vue 3, TypeScript, Vite, 
 ## Run locally
 
 1. Install dependencies with `npm install`.
-2. Copy `.env.example` to `.env.local` and set `UNSPLASH_ACCESS_KEY`, `PIXABAY_API_KEY`, and `EUROPEANA_API_KEY` for the providers you want to enable. Openverse works without credentials; optional client credentials increase its rate limit.
+2. Copy `.env.example` to `.env.local` and set `UNSPLASH_ACCESS_KEY` and `PIXABAY_API_KEY` for those providers. Openverse and Wikimedia Commons work through their official public APIs without credentials.
 3. Run `npm run dev` and open the Vite URL shown in the terminal.
 
-The Vite dev server proxies `/api` requests to the local Express API server. API keys stay on the server and are not included in the client bundle. For deployment, configure each key as a private server environment variable and deploy the Express API with the built `dist` directory. Pixabay has no random endpoint, so its Random view samples from cached search results. The Eastern Europe section uses Europeana, Wikimedia Commons, and Openverse through server-side adapters. ARCHIUM is linked as an official Ukrainian archive portal because it does not publish a documented public API; this app does not scrape it. Items with missing or restricted rights are labelled in the gallery and record panel; check the source record before reuse. The gallery filters out results whose source metadata identifies a Russian institution or domain.
+The Vite dev server proxies `/api` requests to the local Express API server. API credentials stay on the server and are not included in the client bundle. The unified search queries Openverse and Wikimedia Commons by default, along with configured Unsplash and Pixabay providers. Each result links to its original source page; thumbnails are displayed from the providers and are not copied into the app. Search metadata is cached in memory for five minutes to reduce API traffic. Pixabay has no random endpoint, so its Random view samples from cached search results.
 
 ## Commands
 
@@ -17,4 +17,4 @@ The Vite dev server proxies `/api` requests to the local Express API server. API
 - `npm run build` — typecheck and create a production build in `dist/`.
 - `npm run preview` — serve the production build and API on port 4174.
 
-The app uses Unsplash hotlinked URLs, provides photographer and Unsplash attribution, and sends the API download event when someone opens an original image.
+Photo search is served through a common server endpoint for all configured providers. Favorites and collections are stored in the browser. Source-specific attribution and available license information are shown in the photo detail panel.
