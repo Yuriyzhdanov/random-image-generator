@@ -1,5 +1,5 @@
 import axios from 'axios'
-import type { Photo, PhotoProvider, SearchResponse } from '../types'
+import type { ArchiveCountryCode, ArchiveSearchResponse, Photo, PhotoProvider, SearchResponse } from '../types'
 
 const http = axios.create({ baseURL: '/api', timeout: 20000 })
 
@@ -24,5 +24,21 @@ export const photosApi = {
   },
   async trackDownload(downloadLocation: string) {
     await http.post('/track-download', { downloadLocation })
+  },
+  async easternEurope(params: {
+    country: ArchiveCountryCode
+    query?: string
+    era?: string
+    category?: string
+    color?: string
+    orientation?: string
+    page?: number
+    sources?: string[]
+  }, signal?: AbortSignal) {
+    const { data } = await http.get<ArchiveSearchResponse>('/eastern-europe/search', {
+      params: { ...params, sources: params.sources?.join(',') },
+      signal,
+    })
+    return data
   },
 }

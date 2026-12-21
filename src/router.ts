@@ -5,6 +5,7 @@ import RandomView from './views/RandomView.vue'
 import FavoritesView from './views/FavoritesView.vue'
 import CollectionsView from './views/CollectionsView.vue'
 import AboutView from './views/AboutView.vue'
+import EasternEuropeView from './views/EasternEuropeView.vue'
 
 export default createRouter({
   history: createWebHistory(),
@@ -16,5 +17,6 @@ export default createRouter({
     { path: '/favorites', name: 'favorites', component: FavoritesView },
     { path: '/collections', name: 'collections', component: CollectionsView },
     { path: '/about', name: 'about', component: AboutView },
+    { path: '/eastern-europe', name: 'easternEurope', component: EasternEuropeView },
   ],
 })

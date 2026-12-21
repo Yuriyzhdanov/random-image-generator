@@ -8,9 +8,9 @@ const emit = defineEmits<{ open: [photo: Photo]; collect: [photo: Photo]; favori
 const store = usePhotosStore()
 const isSaved = computed(() => store.isFavorite(props.photo.id))
 const alt = computed(() => props.photo.alt_description || props.photo.description || `Photo by ${props.photo.user.name}`)
-const sourceName = computed(() => props.photo.source === 'pexels' ? 'Pexels' : 'Unsplash')
-const sourceUrl = computed(() => props.photo.source === 'pexels' ? props.photo.links.html : 'https://unsplash.com/?utm_source=frame_studio&utm_medium=referral')
-const photographerUrl = computed(() => props.photo.source === 'pexels' ? props.photo.user.links.html : `${props.photo.user.links.html}?utm_source=frame_studio&utm_medium=referral`)
+const sourceName = computed(() => props.photo.source === 'pixabay' ? 'Pixabay' : 'Unsplash')
+const sourceUrl = computed(() => props.photo.source === 'pixabay' ? props.photo.links.html : 'https://unsplash.com/?utm_source=frame_studio&utm_medium=referral')
+const photographerUrl = computed(() => props.photo.source === 'pixabay' ? props.photo.user.links.html : `${props.photo.user.links.html}?utm_source=frame_studio&utm_medium=referral`)
 </script>
 
 <template>

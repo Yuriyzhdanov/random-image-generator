@@ -13,15 +13,16 @@ const searchTerm = ref('')
 const selectedPhoto = ref<Photo | null>(null)
 const collectPhoto = ref<Photo | null>(null)
 const menuOpen = ref(false)
-const sectionTitle = computed(() => ({ discover: 'Discover', search: 'Search', random: 'Random', favorites: 'Favorites', collections: 'Collections', about: 'About' }[String(route.name)] || 'Discover'))
-const providerUrl = computed(() => store.provider === 'pexels' ? 'https://www.pexels.com/' : 'https://unsplash.com/?utm_source=frame_studio&utm_medium=referral')
-const providerName = computed(() => store.provider === 'pexels' ? 'Pexels' : 'Unsplash')
+const sectionTitle = computed(() => ({ discover: 'Discover', search: 'Search', random: 'Random', favorites: 'Favorites', collections: 'Collections', about: 'About', easternEurope: 'Eastern Europe' }[String(route.name)] || 'Discover'))
+const providerUrl = computed(() => store.provider === 'pixabay' ? 'https://www.pixabay.com/' : 'https://unsplash.com/?utm_source=frame_studio&utm_medium=referral')
+const providerName = computed(() => store.provider === 'pixabay' ? 'Pixabay' : 'Unsplash')
 const navItems = [
   { label: 'Discover', to: '/', icon: '✳' },
   { label: 'Search', to: '/search', icon: '⌕' },
   { label: 'Random', to: '/random', icon: '↗' },
   { label: 'Favorites', to: '/favorites', icon: '♡', count: true },
   { label: 'Collections', to: '/collections', icon: '▤' },
+  { label: 'Eastern Europe', to: '/eastern-europe', icon: '⌖' },
   { label: 'About', to: '/about', icon: '◌' },
 ]
 
@@ -71,7 +72,7 @@ watch(() => store.provider, () => {
           <input v-model="searchTerm" aria-label="Search photos" placeholder="Search photos, moods, places..." />
           <kbd>↵</kbd>
         </form>
-        <div class="provider-control"><label class="sr-only" for="photo-provider">Photo source</label><select id="photo-provider" v-model="store.provider" aria-label="Photo provider"><option value="unsplash">Unsplash</option><option value="pexels">Pexels</option></select><a :href="providerUrl" target="_blank" rel="noreferrer">Photos by {{ providerName }} ↗</a></div>
+        <div class="provider-control"><label class="sr-only" for="photo-provider">Photo source</label><select id="photo-provider" v-model="store.provider" aria-label="Photo provider"><option value="unsplash">Unsplash</option><option value="pixabay">Pixabay</option></select><a :href="providerUrl" target="_blank" rel="noreferrer">Photos by {{ providerName }} ↗</a></div>
         <RouterLink to="/favorites" class="top-favorite" aria-label="Favorites">♡<span v-if="store.favorites.length">{{ store.favorites.length }}</span></RouterLink>
       </header>
       <div class="view-wrap"><RouterView v-slot="{ Component }"><Transition name="fade" mode="out-in"><component :is="Component" @open-photo="selectedPhoto = $event" @collect-photo="collectPhoto = $event" /></Transition></RouterView></div>
